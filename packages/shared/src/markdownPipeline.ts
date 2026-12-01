@@ -1,3 +1,4 @@
+import type { Root as HastRoot } from "hast";
 import type { Paragraph, PhrasingContent, Root, RootContent } from "mdast";
 import { remarkKeepWindowsPaths } from "./markdownWindowsPaths.ts";
 import { type PluggableList, type Processor, type Transformer, unified } from "unified";
@@ -518,6 +519,21 @@ const imageSourceProcessor = unified()
   .use(CHAT_MARKDOWN_REMARK_PLUGINS)
   .use(remarkRehype, { allowDangerousHtml: true })
   .use(CHAT_MARKDOWN_REHYPE_PLUGINS);
+
+const imageSourceProcessorWithBreaks = unified()
+  .use(remarkParse)
+  .use(CHAT_MARKDOWN_REMARK_PLUGINS_WITH_BREAKS)
+  .use(remarkRehype, { allowDangerousHtml: true })
+  .use(CHAT_MARKDOWN_REHYPE_PLUGINS);
+
+/**
+ * The sanitized HTML tree the chat renders for a message, without the React components, for
+ * copy formats that need its structure rather than its Markdown source.
+ */
+export function chatMarkdownHast(markdown: string, lineBreaks = false): HastRoot {
+  const processor = lineBreaks ? imageSourceProcessorWithBreaks : imageSourceProcessor;
+  return processor.runSync(processor.parse(markdown)) as HastRoot;
+}
 
 interface ImageSourceNode {
   readonly type: string;
